@@ -1,0 +1,397 @@
+{% extends 'college_app/base.html' %}
+
+{% block page_title %}Resources Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Manage Resources</h4>
+    <button class="btn btn-primary" onclick="openAddResourceModal()">
+        <i class="fas fa-upload"></i> Upload Resource
+    </button>
+</div>
+
+<div id="resourcesList">
+    <div class="row">
+        {% for resource in resources %}
+        <div class="col-md-6 col-lg-4 mb-4" id="resource-{{ resource.id }}">
+            <div class="card h-100">
+                {% if resource.thumbnail %}
+                <img src="{{ resource.thumbnail.url }}" class="card-img-top" alt="{{ resource.title }}" style="height: 160px; object-fit: cover;">
+                {% else %}
+                <div class="bg-light text-center p-4">
+                    <i class="fas fa-file-alt fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ resource.title }}</h5>
+                        <span class="badge bg-info">{{ resource.get_resource_type_display }}</span>
+                    </div>
+                    <p class="card-text">{{ resource.description|truncatewords:20 }}</p>
+                    <p class="text-muted small mb-0">
+                        <i class="fas fa-user"></i> {{ resource.uploaded_by.username }}<br>
+                        <i class="fas fa-clock"></i> {{ resource.uploaded_at|date:"M d, Y" }}
+                    </p>
+                </div>
+                <div class="card-footer bg-white border-0">
+                    <div class="btn-group w-100">
+                        <a href="{{ resource.file.url }}" class="btn btn-info btn-sm" target="_blank">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                        <button class="btn btn-warning btn-sm" onclick="editResource({{ resource.id }})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="showDeleteModal('resource', {{ resource.id }}, '{{ resource.title|escapejs }}')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-folder-open fa-3x mb-3"></i>
+                <h4>No Resources Found</h4>
+                <p>Click "Upload Resource" to add your first resource.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add/Edit Resource Modal -->
+<div class="modal fade" id="resourceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="resourceModalTitle">Upload New Resource</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="resourceForm" enctype="multipart/form-data" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="resource_id" id="resource_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Resource Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" placeholder="Enter resource title (e.g., Python Programming Notes)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Describe the resource content and its purpose..." required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="resource_type" class="form-label">Resource Type <span class="text-danger">*</span></label>
+                            <select class="form-control" id="resource_type" name="resource_type" required>
+                                <option value="study">Study Material</option>
+                                <option value="library">Library Resource</option>
+                                <option value="lab">Lab Manual</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="file" class="form-label">File <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip">
+                            <small class="text-muted">Upload file (PDF, DOC, PPT, TXT, ZIP)</small>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="thumbnail" class="form-label">Thumbnail (Optional)</label>
+                        <input type="file" class="form-control" id="thumbnail" name="thumbnail" accept="image/*">
+                        <small class="text-muted">Upload a thumbnail image for the resource</small>
+                    </div>
+                    <div id="currentFilePreview" style="display:none;" class="mb-3">
+                        <label>Current File:</label>
+                        <p id="currentFileName" class="mt-2"></p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Upload Resource</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this <strong id="deleteItemType"></strong>?</p>
+                <p class="text-muted" id="deleteItemName"></p>
+                <p class="text-danger">This action cannot be undone!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let isEditing = false;
+let currentModal = null;
+let currentDeleteUrl = '';
+let currentDeleteId = null;
+let currentDeleteType = '';
+
+function openAddResourceModal() {
+    isEditing = false;
+    document.getElementById('resourceForm').reset();
+    document.getElementById('resource_id').value = '';
+    document.getElementById('resourceModalTitle').innerText = 'Upload New Resource';
+    document.getElementById('currentFilePreview').style.display = 'none';
+    document.getElementById('submitBtn').innerHTML = 'Upload Resource';
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('file').required = true;
+    currentModal = new bootstrap.Modal(document.getElementById('resourceModal'));
+    currentModal.show();
+}
+
+function editResource(id) {
+    isEditing = true;
+    let submitBtn = document.getElementById('submitBtn');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+    submitBtn.disabled = true;
+    
+    fetch(`/college/resources/${id}/get/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('resource_id').value = data.resource.id;
+                document.getElementById('title').value = data.resource.title;
+                document.getElementById('description').value = data.resource.description;
+                document.getElementById('resource_type').value = data.resource.resource_type;
+                
+                if (data.resource.file) {
+                    document.getElementById('currentFileName').innerHTML = `<a href="${data.resource.file}" target="_blank" class="text-primary">${data.resource.file_name}</a>`;
+                    document.getElementById('currentFilePreview').style.display = 'block';
+                } else {
+                    document.getElementById('currentFilePreview').style.display = 'none';
+                }
+                
+                document.getElementById('file').required = false;
+                document.getElementById('resourceModalTitle').innerText = 'Edit Resource';
+                submitBtn.innerHTML = 'Update Resource';
+                submitBtn.disabled = false;
+                
+                currentModal = new bootstrap.Modal(document.getElementById('resourceModal'));
+                currentModal.show();
+            } else {
+                showToast('Error loading resource', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Update Resource';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error loading resource data', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Update Resource';
+        });
+}
+
+function showDeleteModal(type, id, name) {
+    currentDeleteUrl = `/college/${type}s/${id}/delete/`;
+    currentDeleteId = id;
+    currentDeleteType = type;
+    document.getElementById('deleteItemType').innerText = type;
+    document.getElementById('deleteItemName').innerHTML = `"${name}"`;
+    let deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// Set up delete confirmation button
+document.getElementById('confirmDeleteBtn').onclick = function() {
+    let deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+    let confirmBtn = document.getElementById('confirmDeleteBtn');
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+    
+    fetch(currentDeleteUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            deleteModal.hide();
+            const element = document.getElementById(`${currentDeleteType}-${currentDeleteId}`);
+            if (element) {
+                element.remove();
+            }
+            showToast(`${currentDeleteType.charAt(0).toUpperCase() + currentDeleteType.slice(1)} deleted successfully!`, 'success');
+            
+            if (document.querySelectorAll(`[id^="${currentDeleteType}-"]`).length === 0) {
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            }
+        } else {
+            showToast('Error deleting item', 'error');
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = 'Delete';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Error deleting item', 'error');
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'Delete';
+    });
+};
+
+document.getElementById('resourceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    let formData = new FormData(this);
+    let resourceId = document.getElementById('resource_id').value;
+    let url = isEditing ? `/college/resources/${resourceId}/edit/` : '/college/resources/create/';
+    
+    let submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    
+    fetch(url, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => {
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            return response.json();
+        } else {
+            showToast(isEditing ? 'Resource updated successfully!' : 'Resource uploaded successfully!', 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            return null;
+        }
+    })
+    .then(data => {
+        if (data === null) return;
+        
+        if (data.success) {
+            if (currentModal) {
+                currentModal.hide();
+            }
+            showToast(isEditing ? 'Resource updated successfully!' : 'Resource uploaded successfully!', 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            showToast(data.error || 'Error saving resource', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = isEditing ? 'Update Resource' : 'Upload Resource';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Error saving resource', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = isEditing ? 'Update Resource' : 'Upload Resource';
+    });
+});
+
+function showToast(message, type) {
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.style.position = 'fixed';
+        toastContainer.style.top = '20px';
+        toastContainer.style.right = '20px';
+        toastContainer.style.zIndex = '9999';
+        document.body.appendChild(toastContainer);
+    }
+    
+    const toastId = 'toast-' + Date.now();
+    const toast = document.createElement('div');
+    toast.id = toastId;
+    toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0 show`;
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+    toast.style.marginBottom = '10px';
+    toast.style.minWidth = '300px';
+    toast.style.animation = 'slideInRight 0.3s ease-out';
+    toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+    toast.style.borderRadius = '8px';
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body" style="font-size: 14px; font-weight: 500;">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+                ${message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(() => {
+            if (toast && toast.parentNode) {
+                toast.remove();
+            }
+        }, 300);
+    }, 3000);
+    
+    const closeBtn = toast.querySelector('.btn-close');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            toast.style.animation = 'slideOutRight 0.3s ease-in';
+            setTimeout(() => {
+                if (toast && toast.parentNode) {
+                    toast.remove();
+                }
+            }, 300);
+        });
+    }
+}
+
+// Add CSS animation styles
+if (!document.getElementById('toast-styles')) {
+    const style = document.createElement('style');
+    style.id = 'toast-styles';
+    style.textContent = `
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,398 @@
+{% extends 'college_app/base.html' %}
+
+{% block page_title %}Clubs Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0">Manage Clubs</h4>
+    <button class="btn btn-primary" onclick="openAddClubModal()">
+        <i class="fas fa-plus"></i> Add New Club
+    </button>
+</div>
+
+<div id="clubsList">
+    <div class="row">
+        {% for club in clubs %}
+        <div class="col-md-6 col-lg-4 mb-4" id="club-{{ club.id }}">
+            <div class="card h-100">
+                {% if club.logo %}
+                <img src="{{ club.logo.url }}" class="card-img-top" alt="{{ club.name }}" style="height: 180px; object-fit: cover;">
+                {% else %}
+                <div class="bg-light text-center p-5">
+                    <i class="fas fa-users fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ club.name }}</h5>
+                    <span class="badge bg-primary mb-2">{{ club.category }}</span>
+                    <p class="card-text">{{ club.description|truncatewords:20 }}</p>
+                    <p class="text-muted small">
+                        <i class="fas fa-user"></i> {{ club.coordinator }}<br>
+                        <i class="fas fa-envelope"></i> {{ club.email }}<br>
+                        <i class="fas fa-calendar"></i> Est: {{ club.established_date|date:"M Y" }}
+                    </p>
+                </div>
+                <div class="card-footer bg-white border-0">
+                    <div class="btn-group w-100">
+                        <button class="btn btn-warning btn-sm" onclick="editClub({{ club.id }})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="showDeleteModal('club', {{ club.id }}, '{{ club.name|escapejs }}')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-users-slash fa-3x mb-3"></i>
+                <h4>No Clubs Found</h4>
+                <p>Click "Add New Club" to create your first club.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add/Edit Club Modal -->
+<div class="modal fade" id="clubModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="clubModalTitle">Add New Club</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="clubForm" enctype="multipart/form-data" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="club_id" id="club_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Club Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Enter club name (e.g., Coding Club)" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Describe the club's purpose, activities, and goals..." required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="category" name="category" placeholder="e.g., Technical, Cultural, Sports" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="coordinator" class="form-label">Coordinator <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="coordinator" name="coordinator" placeholder="Full name of club coordinator" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="club@example.com" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="established_date" class="form-label">Established Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="established_date" name="established_date" placeholder="YYYY-MM-DD" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="logo" class="form-label">Club Logo</label>
+                        <input type="file" class="form-control" id="logo" name="logo" accept="image/*">
+                        <small class="text-muted">Upload a logo for the club (JPG, PNG, GIF)</small>
+                    </div>
+                    <div id="currentLogoPreview" style="display:none;" class="mb-3">
+                        <label>Current Logo:</label>
+                        <img id="currentLogo" src="" class="img-fluid mt-2" style="max-height: 100px;">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="submitBtn">Save Club</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this <strong id="deleteItemType"></strong>?</p>
+                <p class="text-muted" id="deleteItemName"></p>
+                <p class="text-danger">This action cannot be undone!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let isEditing = false;
+let currentModal = null;
+let currentDeleteUrl = '';
+let currentDeleteId = null;
+let currentDeleteType = '';
+const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+function openAddClubModal() {
+    isEditing = false;
+    document.getElementById('clubForm').reset();
+    document.getElementById('club_id').value = '';
+    document.getElementById('clubModalTitle').innerText = 'Add New Club';
+    document.getElementById('currentLogoPreview').style.display = 'none';
+    document.getElementById('submitBtn').innerHTML = 'Save Club';
+    document.getElementById('submitBtn').disabled = false;
+    currentModal = new bootstrap.Modal(document.getElementById('clubModal'));
+    currentModal.show();
+}
+
+function editClub(id) {
+    isEditing = true;
+    let submitBtn = document.getElementById('submitBtn');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+    submitBtn.disabled = true;
+    
+    fetch(`/college/clubs/${id}/get/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('club_id').value = data.club.id;
+                document.getElementById('name').value = data.club.name;
+                document.getElementById('description').value = data.club.description;
+                document.getElementById('category').value = data.club.category;
+                document.getElementById('coordinator').value = data.club.coordinator;
+                document.getElementById('email').value = data.club.email;
+                document.getElementById('established_date').value = data.club.established_date;
+                
+                if (data.club.logo) {
+                    document.getElementById('currentLogo').src = data.club.logo;
+                    document.getElementById('currentLogoPreview').style.display = 'block';
+                } else {
+                    document.getElementById('currentLogoPreview').style.display = 'none';
+                }
+                
+                document.getElementById('clubModalTitle').innerText = 'Edit Club';
+                submitBtn.innerHTML = 'Update Club';
+                submitBtn.disabled = false;
+                
+                currentModal = new bootstrap.Modal(document.getElementById('clubModal'));
+                currentModal.show();
+            } else {
+                showToast('Error loading club data', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Update Club';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error loading club data', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Update Club';
+        });
+}
+
+function showDeleteModal(type, id, name) {
+    currentDeleteUrl = `/college/${type}s/${id}/delete/`;
+    currentDeleteId = id;
+    currentDeleteType = type;
+    document.getElementById('deleteItemType').innerText = type;
+    document.getElementById('deleteItemName').innerHTML = `"${name}"`;
+    let deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// Set up delete confirmation button
+document.getElementById('confirmDeleteBtn').onclick = function() {
+    let deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+    let confirmBtn = document.getElementById('confirmDeleteBtn');
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+    
+    fetch(currentDeleteUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json'
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            deleteModal.hide();
+            const element = document.getElementById(`${currentDeleteType}-${currentDeleteId}`);
+            if (element) {
+                element.remove();
+            }
+            showToast(`${currentDeleteType.charAt(0).toUpperCase() + currentDeleteType.slice(1)} deleted successfully!`, 'success');
+            
+            if (document.querySelectorAll(`[id^="${currentDeleteType}-"]`).length === 0) {
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            }
+        } else {
+            showToast('Error deleting item', 'error');
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = 'Delete';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Error deleting item', 'error');
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'Delete';
+    });
+};
+
+document.getElementById('clubForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    let formData = new FormData(this);
+    let clubId = document.getElementById('club_id').value;
+    let url = isEditing ? `/college/clubs/${clubId}/edit/` : '/college/clubs/create/';
+    
+    let submitBtn = document.getElementById('submitBtn');
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    submitBtn.disabled = true;
+    
+    fetch(url, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(response => {
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            return response.json();
+        } else {
+            showToast(isEditing ? 'Club updated successfully!' : 'Club created successfully!', 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            return null;
+        }
+    })
+    .then(data => {
+        if (data === null) return;
+        
+        if (data.success) {
+            if (currentModal) {
+                currentModal.hide();
+            }
+            showToast(isEditing ? 'Club updated successfully!' : 'Club created successfully!', 'success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else {
+            showToast(data.error || 'Error saving club', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = isEditing ? 'Update Club' : 'Save Club';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Error saving club', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = isEditing ? 'Update Club' : 'Save Club';
+    });
+});
+
+function showToast(message, type) {
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.style.position = 'fixed';
+        toastContainer.style.top = '20px';
+        toastContainer.style.right = '20px';
+        toastContainer.style.zIndex = '9999';
+        document.body.appendChild(toastContainer);
+    }
+    
+    const toastId = 'toast-' + Date.now();
+    const toast = document.createElement('div');
+    toast.id = toastId;
+    toast.className = `toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0 show`;
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+    toast.style.marginBottom = '10px';
+    toast.style.minWidth = '300px';
+    toast.style.animation = 'slideInRight 0.3s ease-out';
+    toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+    toast.style.borderRadius = '8px';
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body" style="font-size: 14px; font-weight: 500;">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+                ${message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOutRight 0.3s ease-in';
+        setTimeout(() => {
+            if (toast && toast.parentNode) {
+                toast.remove();
+            }
+        }, 300);
+    }, 3000);
+    
+    const closeBtn = toast.querySelector('.btn-close');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            toast.style.animation = 'slideOutRight 0.3s ease-in';
+            setTimeout(() => {
+                if (toast && toast.parentNode) {
+                    toast.remove();
+                }
+            }, 300);
+        });
+    }
+}
+
+if (!document.getElementById('toast-styles')) {
+    const style = document.createElement('style');
+    style.id = 'toast-styles';
+    style.textContent = `
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOutRight {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+</script>
+{% endblock %}

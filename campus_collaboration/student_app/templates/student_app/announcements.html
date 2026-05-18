@@ -1,0 +1,99 @@
+{% extends 'student_app/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">📢 Campus Announcements</h2>
+        <p class="text-muted mb-4">Stay updated with latest campus news and important announcements.</p>
+    </div>
+    
+    <div class="row">
+        {% for announcement in announcements %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ announcement.title }}</h5>
+                        <span class="badge priority-{{ announcement.priority }} px-3 py-2">
+                            {% if announcement.priority == 'high' %}
+                            <i class="fas fa-exclamation-circle"></i> Urgent
+                            {% elif announcement.priority == 'medium' %}
+                            <i class="fas fa-info-circle"></i> Important
+                            {% else %}
+                            <i class="fas fa-bell"></i> General
+                            {% endif %}
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        <i class="fas fa-user"></i> Posted by {{ announcement.created_by.username }} | 
+                        <i class="fas fa-clock"></i> {{ announcement.created_at|date:"F d, Y H:i" }}
+                        {% if announcement.expires_at %}
+                        | <i class="fas fa-hourglass-end"></i> Expires: {{ announcement.expires_at|date:"M d, Y" }}
+                        {% endif %}
+                    </p>
+                    <p class="card-text">{{ announcement.content|truncatewords:40 }}</p>
+                    <button class="btn btn-link p-0 mt-2" data-bs-toggle="modal" data-bs-target="#announcementModal{{ announcement.id }}">
+                        Read Full Announcement <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Announcement Modal -->
+        <div class="modal fade" id="announcementModal{{ announcement.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header" style="background: {% if announcement.priority == 'high' %}#dc3545{% elif announcement.priority == 'medium' %}#ffc107{% else %}#28a745{% endif %};">
+                        <h5 class="modal-title text-white">{{ announcement.title }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="announcement-meta mb-3 pb-2 border-bottom">
+                            <p class="mb-1">
+                                <i class="fas fa-user"></i> <strong>Posted by:</strong> {{ announcement.created_by.username }}
+                            </p>
+                            <p class="mb-1">
+                                <i class="fas fa-calendar"></i> <strong>Date:</strong> {{ announcement.created_at|date:"F d, Y H:i" }}
+                            </p>
+                            {% if announcement.expires_at %}
+                            <p class="mb-1">
+                                <i class="fas fa-hourglass-end"></i> <strong>Expires:</strong> {{ announcement.expires_at|date:"F d, Y" }}
+                            </p>
+                            {% endif %}
+                            <p class="mb-0">
+                                <i class="fas fa-tag"></i> <strong>Priority:</strong> 
+                                <span class="badge priority-{{ announcement.priority }}">{{ announcement.get_priority_display }}</span>
+                            </p>
+                        </div>
+                        <div class="announcement-content">
+                            <h6>Full Announcement:</h6>
+                            <p>{{ announcement.content|linebreaks }}</p>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-primary" onclick="shareAnnouncement({{ announcement.id }})">
+                            <i class="fas fa-share-alt"></i> Share
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-bell-slash fa-3x mb-3"></i>
+                <h4>No Announcements</h4>
+                <p>There are no announcements at the moment. Please check back later.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+function shareAnnouncement(id) {
+    alert('Share feature coming soon! Announcement ID: ' + id);
+}
+</script>
+{% endblock %}

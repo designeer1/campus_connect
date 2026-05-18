@@ -1,0 +1,84 @@
+{% extends 'student_app/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">📚 Learning Resources</h2>
+        <p class="text-muted mb-4">Access study materials, notes, and educational resources.</p>
+    </div>
+    
+    <div class="row">
+        {% for resource in resources %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                {% if resource.thumbnail %}
+                <img src="{{ resource.thumbnail.url }}" class="card-img-top" alt="{{ resource.title }}" style="height: 180px; object-fit: cover;">
+                {% else %}
+                <div class="bg-light text-center p-5">
+                    <i class="fas fa-file-alt fa-4x text-muted"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ resource.title }}</h5>
+                        <span class="badge bg-info">{{ resource.get_resource_type_display }}</span>
+                    </div>
+                    <p class="card-text">{{ resource.description|truncatewords:20 }}</p>
+                    <div class="resource-meta mt-2">
+                        <p class="small text-muted mb-1">
+                            <i class="fas fa-user"></i> Uploaded by: {{ resource.uploaded_by.username }}
+                        </p>
+                        <p class="small text-muted">
+                            <i class="fas fa-clock"></i> {{ resource.uploaded_at|date:"F d, Y" }}
+                        </p>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 pb-3">
+                    <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#resourceModal{{ resource.id }}">
+                        <i class="fas fa-download"></i> View Resource
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Resource Modal -->
+        <div class="modal fade" id="resourceModal{{ resource.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">{{ resource.title }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="resource-info">
+                            <p><strong>Type:</strong> <span class="badge bg-info">{{ resource.get_resource_type_display }}</span></p>
+                            <p><strong>Description:</strong></p>
+                            <p>{{ resource.description|linebreaks }}</p>
+                            <p><strong>Uploaded by:</strong> {{ resource.uploaded_by.username }}</p>
+                            <p><strong>Uploaded on:</strong> {{ resource.uploaded_at|date:"F d, Y H:i" }}</p>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Click the button below to access this resource.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <a href="{{ resource.file.url }}" class="btn btn-primary" target="_blank">
+                            <i class="fas fa-download"></i> Download Resource
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-book-open fa-3x mb-3"></i>
+                <h4>No Resources Available</h4>
+                <p>There are no resources uploaded yet. Please check back later.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

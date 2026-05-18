@@ -1,0 +1,176 @@
+{% extends 'college_app/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Dashboard</h2>
+    
+    <!-- Stats Cards -->
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Events</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ events_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Clubs</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ clubs_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Announcements</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ announcements_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-bullhorn fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Resources</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ resources_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-book fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Module Cards -->
+    <div class="row mt-4">
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-alt fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Events Management</h5>
+                    <p class="card-text">Create and manage campus events, workshops, and seminars.</p>
+                    <a href="{% url 'college:event_list' %}" class="btn btn-primary">Manage Events</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-3x text-success mb-3"></i>
+                    <h5 class="card-title">Clubs Management</h5>
+                    <p class="card-text">Manage student clubs, their activities, and members.</p>
+                    <a href="{% url 'college:club_list' %}" class="btn btn-success">Manage Clubs</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-bullhorn fa-3x text-info mb-3"></i>
+                    <h5 class="card-title">Announcements</h5>
+                    <p class="card-text">Post important announcements for students and staff.</p>
+                    <a href="{% url 'college:announcement_list' %}" class="btn btn-info">Post Announcements</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-book fa-3x text-warning mb-3"></i>
+                    <h5 class="card-title">Resources</h5>
+                    <p class="card-text">Upload and manage study materials and resources.</p>
+                    <a href="{% url 'college:resource_list' %}" class="btn btn-warning">Manage Resources</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-handshake fa-3x text-danger mb-3"></i>
+                    <h5 class="card-title">Collaborations</h5>
+                    <p class="card-text">Manage collaboration opportunities and partnerships.</p>
+                    <a href="{% url 'college:collaboration_list' %}" class="btn btn-danger">Manage Collaborations</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Items -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Recent Events</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for event in recent_events %}
+                            <div class="list-group-item">
+                                <h6 class="mb-1">{{ event.title }}</h6>
+                                <p class="mb-1 text-muted small">{{ event.date|date:"M d, Y" }} at {{ event.location }}</p>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted">No events found.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Recent Announcements</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for announcement in recent_announcements %}
+                            <div class="list-group-item">
+                                <h6 class="mb-1">{{ announcement.title }}</h6>
+                                <p class="mb-1 text-muted small">{{ announcement.created_at|date:"M d, Y" }}</p>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted">No announcements found.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends 'student_app/base.html' %}
+
+{% block content %}
+<!-- Module Cards Section -->
+<div class="row mb-5">
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="module-card" onclick="location.href='{% url 'student:events' %}'">
+            <div class="module-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <h4>Upcoming Events</h4>
+            <p>Discover and participate in campus events, workshops, and seminars.</p>
+            <span class="badge bg-primary">{{ events|length }} Active Events</span>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="module-card" onclick="location.href='{% url 'student:clubs' %}'">
+            <div class="module-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <h4>Student Clubs</h4>
+            <p>Join clubs and connect with students sharing similar interests.</p>
+            <span class="badge bg-success">{{ clubs|length }} Active Clubs</span>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="module-card" onclick="location.href='{% url 'student:announcements' %}'">
+            <div class="module-icon">
+                <i class="fas fa-bullhorn"></i>
+            </div>
+            <h4>Announcements</h4>
+            <p>Stay updated with latest campus news and announcements.</p>
+            <span class="badge bg-info">{{ announcements|length }} New Updates</span>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="module-card" onclick="location.href='{% url 'student:resources' %}'">
+            <div class="module-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <h4>Learning Resources</h4>
+            <p>Access study materials, notes, and educational resources.</p>
+            <span class="badge bg-warning">{{ resources|length }} Resources</span>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="module-card" onclick="location.href='{% url 'student:collaborations' %}'">
+            <div class="module-icon">
+                <i class="fas fa-handshake"></i>
+            </div>
+            <h4>Collaborations</h4>
+            <p>Explore collaboration opportunities and partnerships.</p>
+            <span class="badge bg-danger">{{ collaborations|length }} Opportunities</span>
+        </div>
+    </div>
+</div>
+
+<!-- Featured Events Section -->
+{% if events %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h3 class="mb-4">🎯 Featured Upcoming Events</h3>
+    </div>
+    {% for event in events|slice:":3" %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="event-card">
+            {% if event.image %}
+            <img src="{{ event.image.url }}" class="card-img-top" alt="{{ event.title }}">
+            {% else %}
+            <img src="https://via.placeholder.com/300x200?text=Event+Image" class="card-img-top" alt="Event">
+            {% endif %}
+            <div class="p-3">
+                <h5 class="card-title">{{ event.title }}</h5>
+                <p class="text-muted small">
+                    <i class="fas fa-calendar"></i> {{ event.date|date:"M d, Y H:i" }}<br>
+                    <i class="fas fa-map-marker-alt"></i> {{ event.location }}
+                </p>
+                <p class="card-text">{{ event.description|truncatewords:20 }}</p>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#eventModal{{ event.id }}">
+                    View Details <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Event Modal -->
+    <div class="modal fade" id="eventModal{{ event.id }}" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">{{ event.title }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    {% if event.image %}
+                    <img src="{{ event.image.url }}" class="img-fluid mb-3 rounded" alt="{{ event.title }}">
+                    {% endif %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-calendar"></i> Date & Time:</strong><br> {{ event.date|date:"F d, Y H:i" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong><i class="fas fa-map-marker-alt"></i> Location:</strong><br> {{ event.location }}</p>
+                        </div>
+                    </div>
+                    <p><strong><i class="fas fa-user"></i> Organized by:</strong> {{ event.organizer }}</p>
+                    <p><strong>Description:</strong></p>
+                    <p>{{ event.description|linebreaks }}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary">Register Interest</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Latest Announcements -->
+{% if announcements %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h3 class="mb-4">📢 Latest Announcements</h3>
+    </div>
+    {% for announcement in announcements|slice:":3" %}
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title mb-0">{{ announcement.title }}</h6>
+                    <span class="badge priority-{{ announcement.priority }} badge-priority">
+                        {{ announcement.get_priority_display }}
+                    </span>
+                </div>
+                <p class="text-muted small mb-2">
+                    <i class="fas fa-clock"></i> {{ announcement.created_at|date:"M d, Y" }}
+                </p>
+                <p class="card-text">{{ announcement.content|truncatewords:25 }}</p>
+                <button class="btn btn-link p-0" data-bs-toggle="modal" data-bs-target="#announcementModal{{ announcement.id }}">
+                    Read More <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Announcement Modal -->
+    <div class="modal fade" id="announcementModal{{ announcement.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ announcement.title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">Posted on {{ announcement.created_at|date:"F d, Y H:i" }}</p>
+                    <p>{{ announcement.content|linebreaks }}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

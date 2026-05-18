@@ -1,0 +1,76 @@
+{% extends 'student_app/base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">🤝 Collaboration Opportunities</h2>
+        <p class="text-muted mb-4">Explore collaboration opportunities and partnerships.</p>
+    </div>
+    
+    <div class="row">
+        {% for collab in collaborations %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ collab.title }}</h5>
+                        <span class="badge bg-success">Active</span>
+                    </div>
+                    <p class="card-text">{{ collab.description|truncatewords:30 }}</p>
+                    <div class="collab-info mt-3">
+                        <p class="mb-2"><i class="fas fa-building"></i> <strong>Department:</strong> {{ collab.department }}</p>
+                        <p class="mb-2"><i class="fas fa-user"></i> <strong>Contact Person:</strong> {{ collab.contact_person }}</p>
+                        <p class="mb-2"><i class="fas fa-envelope"></i> <strong>Email:</strong> {{ collab.contact_email }}</p>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 pb-3">
+                    <button class="btn btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#collabModal{{ collab.id }}">
+                        <i class="fas fa-handshake"></i> View Details
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Collaboration Modal -->
+        <div class="modal fade" id="collabModal{{ collab.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">{{ collab.title }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="collab-details">
+                            <h6>Description</h6>
+                            <p>{{ collab.description|linebreaks }}</p>
+                            <hr>
+                            <h6>Contact Information</h6>
+                            <p><strong>Department:</strong> {{ collab.department }}</p>
+                            <p><strong>Contact Person:</strong> {{ collab.contact_person }}</p>
+                            <p><strong>Email:</strong> <a href="mailto:{{ collab.contact_email }}">{{ collab.contact_email }}</a></p>
+                            <div class="alert alert-success mt-3">
+                                <i class="fas fa-info-circle"></i> Interested in collaborating? Contact the department for more details.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <a href="mailto:{{ collab.contact_email }}" class="btn btn-success">
+                            <i class="fas fa-envelope"></i> Contact Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-handshake-slash fa-3x mb-3"></i>
+                <h4>No Collaboration Opportunities</h4>
+                <p>There are no active collaborations at the moment. Please check back later.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
